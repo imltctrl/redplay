@@ -2282,10 +2282,10 @@
     if (joyZone && joyBase && joyKnob) {
       let activeJoyTouchId = null;
       let mouseJoyActive = false;
-      const maxTravel = 38;
 
       function updateJoyFromCoords(clientX, clientY) {
         const rect = joyBase.getBoundingClientRect();
+        const maxTravel = Math.max(20, rect.width * 0.32);
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         let dx = clientX - cx;
@@ -2297,11 +2297,13 @@
         }
         joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
 
-        // Responsive deadzones: crisp left/right movement + up/down for Home Base stairs!
-        touchInput.left  = dx < -10;
-        touchInput.right = dx >  10;
-        touchInput.up    = dy < -18;
-        touchInput.down  = dy >  18;
+        // Responsive deadzones scaled to current joystick size (phone vs iPad!)
+        const deadX = Math.max(7, maxTravel * 0.27);
+        const deadY = Math.max(12, maxTravel * 0.48);
+        touchInput.left  = dx < -deadX;
+        touchInput.right = dx >  deadX;
+        touchInput.up    = dy < -deadY;
+        touchInput.down  = dy >  deadY;
       }
 
       function resetJoy() {
