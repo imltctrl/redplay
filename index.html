@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Red Play" />
+  <title>Red Play</title>
+  <link rel="stylesheet" href="css/style.css?v=5" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="stage-wrap">
+      <canvas id="game-canvas" width="960" height="540"></canvas>
+
+      <!-- SPLASH SCREEN -->
+      <div id="splash-screen" class="overlay-screen">
+        <div class="splash-card">
+          <div class="splash-badge">2D PARK ADVENTURE</div>
+          <h1 class="splash-title">RED PLAY</h1>
+          <button id="btn-play" class="blocky-btn btn-red btn-xl">PLAY</button>
+          <div class="splash-controls-hint">
+            <span><strong>← →</strong> Move</span>
+            <span><strong>Space</strong> Jump</span>
+            <span><strong>E</strong> Sword</span>
+            <span><strong>A</strong> Open / Enter</span>
+            <span><strong>📱 / 🎮</strong> iPad Touch &amp; Bluetooth Controller Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 SAVE SLOTS PICKER SCREEN -->
+      <div id="saves-screen" class="overlay-screen hidden">
+        <div class="saves-card">
+          <div class="saves-header">
+            <div>
+              <div class="splash-badge">CHOOSE YOUR ADVENTURE</div>
+              <h2 class="saves-title">Select a Save Slot</h2>
+            </div>
+            <button id="btn-saves-back" class="blocky-btn btn-slate btn-sm">Back</button>
+          </div>
+          <p class="saves-subtitle">Pick a slot to continue your game, or type your own name to start a new save! Your progress saves automatically.</p>
+          <div id="save-slots-grid" class="save-slots-grid"></div>
+        </div>
+      </div>
+
+      <!-- TOP HUD (visible during Home Base & Playing) -->
+      <div id="hud-bar" class="hidden">
+        <!-- Top Left: Health Bar (5) + Lives (5) + Key indicator -->
+        <div id="hud-left">
+          <div id="hud-health-box" class="hud-pill">
+            <span class="hud-heart">♥</span>
+            <div id="health-segments"></div>
+          </div>
+          <div id="hud-lives-box" class="hud-pill">
+            <span class="hud-hero-mini"></span>
+            <span id="lives-count">× 5</span>
+          </div>
+          <div id="hud-key-badge" class="hud-pill hidden">
+            🔑 <span>KEY</span>
+          </div>
+        </div>
+
+        <!-- Top Middle: Current Level & Area -->
+        <div id="hud-center">
+          <div id="level-area-label" class="hud-title-pill">Home Base</div>
+        </div>
+
+        <!-- Top Right: Levels button (Home Base) + Inventory button + Warp + Sound toggle -->
+        <div id="hud-right">
+          <button id="btn-levels" class="blocky-btn btn-green hidden">Levels</button>
+          <button id="btn-inventory" class="blocky-btn btn-amber">Inventory</button>
+          <button id="btn-warp" class="blocky-btn btn-blue" title="World / Level Selector (Esc)">🧭</button>
+          <button id="btn-mute" class="blocky-btn btn-slate" title="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <!-- FLOATING TOAST / BANNER MESSAGE -->
+      <div id="toast-banner" class="hidden"></div>
+
+      <!-- BOTTOM CONTROLS STRIP (keyboard helper; hidden on touch devices) -->
+      <div id="controls-footer" class="hidden">
+        <span><b>← →</b> Move</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>E</b> Sword</span>
+        <span><b>A</b> Doors / Shops / Pipe</span>
+        <span><b>Esc</b> Worlds</span>
+      </div>
+
+      <!-- IPAD / TOUCH CONTROLS OVERLAY (auto-shown on touch devices!) -->
+      <div id="touch-controls" class="hidden" aria-label="Touch Controls">
+        <!-- Left Side: Virtual Joystick -->
+        <div id="joystick-zone">
+          <div id="joystick-base">
+            <div class="joy-arrow joy-up">▲</div>
+            <div class="joy-arrow joy-down">▼</div>
+            <div class="joy-arrow joy-left">◀</div>
+            <div class="joy-arrow joy-right">▶</div>
+            <div id="joystick-knob"></div>
+          </div>
+        </div>
+
+        <!-- Right Side: Multi-Touch Action Buttons -->
+        <div id="touch-actions">
+          <button id="touch-btn-open" class="touch-btn touch-open" type="button">OPEN</button>
+          <div class="touch-bottom-row">
+            <button id="touch-btn-sword" class="touch-btn touch-sword" type="button">⚔️<br><span>SWORD</span></button>
+            <button id="touch-btn-jump" class="touch-btn touch-jump" type="button">⬆️<br><span>JUMP</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INVENTORY MODAL (pauses everything!) -->
+      <div id="inventory-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>🎒 Inventory <span class="paused-tag">PAUSED</span> <span id="inv-slot-tag" class="slot-tag"></span></h2>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="btn-switch-slot" class="blocky-btn btn-slate btn-sm">Switch Save</button>
+              <button id="btn-close-inventory" class="blocky-btn btn-red btn-sm">Resume</button>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="inv-section">
+              <div class="inv-section-head">
+                <h3>Your Coins</h3>
+                <div id="inv-total-money" class="money-pill">$0</div>
+              </div>
+              <div id="inv-coin-grid" class="coin-grid"></div>
+            </div>
+
+            <div class="inv-section">
+              <h3>🗺️ Collected Maps</h3>
+              <div id="inv-maps-list" class="inv-items-row"></div>
+            </div>
+
+            <div class="inv-section">
+              <h3>✏️ Pencils (for Drawing on Maps)</h3>
+              <div id="inv-pencils-list" class="inv-items-row"></div>
+            </div>
+
+            <div class="inv-section">
+              <div class="inv-section-head">
+                <h3>🛡️ Armor Locker</h3>
+                <div id="inv-armor-active" class="armor-active-pill">No Armor Equipped</div>
+              </div>
+              <div id="inv-armor-list" class="inv-armor-grid"></div>
+            </div>
+
+            <div class="inv-section">
+              <h3>🏎️ Model Collection</h3>
+              <canvas id="inv-shelf-canvas" width="540" height="72" class="shelf-canvas"></canvas>
+              <div id="inv-models-list" class="inv-models-grid"></div>
+            </div>
+
+            <div class="inv-section">
+              <div class="inv-section-head">
+                <h3>🕹️ Touch Controls Layout</h3>
+                <button id="btn-swap-touch" class="blocky-btn btn-blue btn-sm">⇄ Swap Left / Right</button>
+              </div>
+              <div id="touch-layout-desc" class="empty-note">Joystick on Left • Jump / Sword / Open on Right</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOP 1: MAP SHOP MODAL -->
+      <div id="map-shop-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>🗺️ Coins Shop — Level Maps</h2>
+            <button class="blocky-btn btn-red btn-sm btn-close-shop">Exit Shop</button>
+          </div>
+          <div class="modal-body">
+            <div class="shop-purse-bar" id="map-shop-purse"></div>
+            <p class="shop-subtitle">Each map costs <strong>1 Red Coin ($100)</strong> and previews a park level. Pay with any coin and get change back!</p>
+            <div id="map-shop-items" class="shop-grid"></div>
+            <div id="map-shop-change-box" class="change-feedback hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOP 2: MODEL SHOP MODAL (with Display Shelf Atop!) -->
+      <div id="model-shop-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>🏎️ Coins Shop — Model Parts</h2>
+            <button class="blocky-btn btn-red btn-sm btn-close-shop">Exit Shop</button>
+          </div>
+          <div class="modal-body">
+            <!-- Display Shelf Atop the Model Shop -->
+            <div class="model-shelf-box">
+              <div class="shelf-label">DISPLAY SHELF — YOUR MODELS</div>
+              <canvas id="shop-shelf-canvas" width="580" height="84" class="shelf-canvas"></canvas>
+            </div>
+            <div class="shop-purse-bar" id="model-shop-purse"></div>
+            <p class="shop-subtitle">Buy <strong>Chassis</strong>, <strong>Shell</strong>, and <strong>Battery</strong> parts (<strong>1 Red Coin / $100</strong> each) to build each model!</p>
+            <div id="model-shop-items" class="model-cards-grid"></div>
+            <div id="model-shop-change-box" class="change-feedback hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOP 3: PENCIL SHOP MODAL -->
+      <div id="pencil-shop-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>✏️ Coins Shop — Map Pencils</h2>
+            <button class="blocky-btn btn-red btn-sm btn-close-shop">Exit Shop</button>
+          </div>
+          <div class="modal-body">
+            <div class="shop-purse-bar" id="pencil-shop-purse"></div>
+            <p class="shop-subtitle">Buy <strong>Yellow</strong>, <strong>Black</strong>, and <strong>Red</strong> pencils (<strong>1 Red Coin / $100</strong> each) to draw directly on your collected level maps!</p>
+            <div id="pencil-shop-items" class="shop-grid"></div>
+            <div id="pencil-shop-change-box" class="change-feedback hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOP 4: ARMOR SHOP MODAL -->
+      <div id="armor-shop-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>🛡️ Coins Shop — Armor Sets</h2>
+            <button class="blocky-btn btn-red btn-sm btn-close-shop">Exit Shop</button>
+          </div>
+          <div class="modal-body">
+            <div class="shop-purse-bar" id="armor-shop-purse"></div>
+            <p class="shop-subtitle">Buy <strong>Helmets</strong> and <strong>Leg Armor</strong> in 4 materials! Wear both pieces of a set for full power—swap anytime here or in Inventory!</p>
+            <div id="armor-shop-items" class="armor-cards-grid"></div>
+            <div id="armor-shop-change-box" class="change-feedback hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAYMENT / MAKING CHANGE PICKER MODAL -->
+      <div id="payment-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-narrow">
+          <div class="modal-header">
+            <h2>💰 Choose Coins to Pay</h2>
+            <button id="btn-cancel-pay" class="blocky-btn btn-slate btn-sm">Cancel</button>
+          </div>
+          <div class="modal-body">
+            <p id="pay-item-desc" class="pay-desc"></p>
+            <div id="pay-options-list" class="pay-options"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEVEL MAP PREVIEW MODAL -->
+      <div id="map-preview-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2 id="map-preview-title">🗺️ Level Map Preview</h2>
+            <button id="btn-close-preview" class="blocky-btn btn-red btn-sm">Close Map</button>
+          </div>
+          <div class="modal-body">
+            <div id="map-draw-toolbar" class="map-draw-toolbar"></div>
+            <canvas id="map-preview-canvas" width="620" height="310" class="preview-canvas"></canvas>
+            <div class="map-legend">
+              <span><i class="leg-dot" style="background:#744c30"></i> Platforms</span>
+              <span><i class="leg-dot" style="background:#a86b38"></i> Trapdoor</span>
+              <span><i class="leg-dot" style="background:#475569"></i> Spikes</span>
+              <span><i class="leg-dot" style="background:#d97757"></i> Worm</span>
+              <span><i class="leg-dot" style="background:#facc15"></i> Key</span>
+              <span><i class="leg-dot" style="background:#16a34a"></i> To Ship Pipe</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESC: WORLD / LEVEL / AREA SELECTOR MODAL -->
+      <div id="warp-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>🧭 World / Level / Area Selector <span class="paused-tag">ESC</span></h2>
+            <button id="btn-close-warp" class="blocky-btn btn-red btn-sm">Close</button>
+          </div>
+          <div class="modal-body">
+            <div id="warp-worlds-list" class="warp-worlds-list"></div>
+            <div class="warp-footer">
+              <button id="btn-warp-home" class="blocky-btn btn-amber btn-sm">🏠 Go to Home Base</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 0 HEALTH CONTINUE / QUIT POPUP -->
+      <div id="gameover-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-narrow">
+          <div class="modal-header modal-header-danger">
+            <h2>💔 Out of Health!</h2>
+          </div>
+          <div class="modal-body center-text">
+            <p id="gameover-msg" class="big-msg">You lost all your health! Continue to restart this level (-1 life), or quit to Home Base?</p>
+            <div class="modal-actions">
+              <button id="btn-continue" class="blocky-btn btn-green btn-lg">Continue (-1 Life)</button>
+              <button id="btn-quit-home" class="blocky-btn btn-red btn-lg">Quit to Home Base</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VICTORY RETURN BUTTON (shown after fireworks + 1-3 stars reveal) -->
+      <div id="victory-actions" class="hidden">
+        <button id="btn-victory-home" class="blocky-btn btn-amber btn-lg">Back to Home Base</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js?v=5"></script>
+  <script src="js/renderer.js?v=5"></script>
+  <script src="js/levels.js?v=5"></script>
+  <script src="js/shops.js?v=5"></script>
+  <script src="js/saves.js?v=5"></script>
+  <script src="js/game.js?v=5"></script>
+</body>
+</html>
